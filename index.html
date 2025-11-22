@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>تقرير أعمال يومية</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      margin: 20px;
+      background-color: #f9f9f9;
+    }
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      background: white;
+      padding: 25px;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+    h1 {
+      text-align: center;
+      color: #2c3e50;
+      margin-bottom: 25px;
+    }
+    .header-info {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+    .header-info input {
+      padding: 10px;
+      font-size: 16px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      width: calc(33% - 12px);
+      min-width: 200px;
+      box-sizing: border-box;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+    }
+    th, td {
+      padding: 12px;
+      text-align: center;
+      border: 1px solid #ddd;
+    }
+    th {
+      background-color: #f2f2f2;
+    }
+    select, input[type="text"] {
+      width: 100%;
+      padding: 6px;
+      border-radius: 4px;
+      border: 1px solid #ccc;
+      font-size: 14px;
+      box-sizing: border-box;
+    }
+    .actions {
+      margin-top: 20px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    button {
+      padding: 10px 20px;
+      font-size: 16px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      flex: 1;
+      min-width: 150px;
+    }
+    #addRowBtn {
+      background-color: #3498db;
+      color: white;
+    }
+    #exportPdfBtn {
+      background-color: #2ecc71;
+      color: white;
+    }
+    button:hover {
+      opacity: 0.9;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container" id="reportContent">
+  <h1>تقرير أعمال يومية</h1>
+
+  <div class="header-info">
+    <input type="date" id="reportDate" />
+    <input type="text" id="employeeName" placeholder="اسم الموظف" />
+    <input type="text" id="supervisorName" placeholder="اسم المشرف" />
+  </div>
+
+  <table id="tasksTable">
+    <thead>
+      <tr>
+        <th>الأعمال اليومية</th>
+        <th>الوصف</th>
+        <th>حالة الطلب</th>
+      </tr>
+    </thead>
+    <tbody id="tableBody">
+      <tr>
+        <td>
+          <select>
+            <option>طلبات</option>
+            <option>صيانة شقة أو فلل</option>
+            <option>صيانة مبنى</option>
+            <option>توجيه</option>
+            <option>حصر لمبنى</option>
+            <option>حصر لشقة أو فلل</option>
+          </select>
+        </td>
+        <td><input type="text" placeholder="أدخل الوصف" /></td>
+        <td>
+          <select>
+            <option>تم الإنجاز</option>
+            <option>لم يتم الإنجاز</option>
+          </select>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="actions">
+    <button id="addRowBtn">إضافة صف</button>
+    <button id="exportPdfBtn">تصدير إلى PDF</button>
+  </div>
+</div>
+
+<script>
+  document.getElementById('addRowBtn').addEventListener('click', function() {
+    const tbody = document.getElementById('tableBody');
+    const newRow = document.createElement('tr');
+    newRow.innerHTML = `
+      <td>
+        <select>
+          <option>طلبات</option>
+          <option>صيانة شقة أو فلل</option>
+          <option>صيانة مبنى</option>
+          <option>توجيه</option>
+          <option>حصر لمبنى</option>
+          <option>حصر لشقة أو فلل</option>
+        </select>
+      </td>
+      <td><input type="text" placeholder="أدخل الوصف" /></td>
+      <td>
+        <select>
+          <option>تم الإنجاز</option>
+          <option>لم يتم الإنجاز</option>
+        </select>
+      </td>
+    `;
+    tbody.appendChild(newRow);
+  });
+
+  document.getElementById('exportPdfBtn').addEventListener('click', function() {
+    const content = document.getElementById('reportContent');
+    const buttons = content.querySelectorAll('.actions');
+    buttons.forEach(btn => btn.style.display = 'none');
+
+    html2canvas(content, { scale: 2 }).then(canvas => {
+      buttons.forEach(btn => btn.style.display = 'flex');
+      const { jsPDF } = window.jspdf;
+      const imgData = canvas.toDataURL('image/png');
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const width = pdf.internal.pageSize.getWidth();
+      const height = (canvas.height * width) / canvas.width;
+      pdf.addImage(imgData, 'PNG', 0, 0, width, height);
+      pdf.save(`تقرير_أعمال_${document.getElementById('employeeName').value || 'موظف'}.pdf`);
+    });
+  });
+
+  document.getElementById('reportDate').value = new Date().toISOString().split('T')[0];
+</script>
+
+</body>
+  </html>
